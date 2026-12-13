@@ -38,7 +38,7 @@
 #endif //PCB_VERSION_MINOR
 
 #ifndef PCB_VERSION_PATCH
-#define PCB_VERSION_PATCH 16
+#define PCB_VERSION_PATCH 17
 #endif //PCB_VERSION_PATCH
 
 #ifndef PCB_VERSION
@@ -14987,6 +14987,8 @@ int PCB_Processes_waitForAny(PCB_Processes* ps) {
         exited = -1;
         if(poll(polls, ps->length, -1/*infinite*/) > 0) {
             while(!(polls[++exited].revents & POLLIN)) {}
+            //Reap the exited child.
+            (void)PCB_Process_waitForExit(&ps->data[exited]);
         } else switch(errno) {
           case EINTR: goto retry;
           default: break;
@@ -18781,8 +18783,8 @@ built:
     //TODO: replace with `PCB_Processes_waitForAll/Range`
     PCB_Vec_forEach_it(&context->processes, it, PCB_Process) {
         if(!PCB_Process_isValid(it)) continue;
-        if(!PCB_Process_waitForExit(it)) {
-            result = PCB_STATUS_NATIVE_SYSTEM_API();
+        result = PCB_Process_wait(it);
+        if(!PCB_ISOK(result)) {
             PCB_Status_log(result, "Waiting for child process to exit failed");
             continue;
         }
