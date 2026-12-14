@@ -38,7 +38,7 @@
 #endif //PCB_VERSION_MINOR
 
 #ifndef PCB_VERSION_PATCH
-#define PCB_VERSION_PATCH 17
+#define PCB_VERSION_PATCH 18
 #endif //PCB_VERSION_PATCH
 
 #ifndef PCB_VERSION
@@ -7348,7 +7348,18 @@ PCBAPI bool PCBCALL PCB_Process_isValid(const PCB_Process* p) PCB_Nonnull_Arg(1)
  * @return `true` if `p` exited, `false` on error; call `PCB_GetError()`
  * to get the error code.
  */
+PCB_DeprecatedReason("Use PCB_Process_wait instead")
 PCBAPI bool PCBCALL PCB_Process_waitForExit(PCB_Process* p) PCB_Nonnull_Arg(1);
+/**
+ * @brief Waits for process `p` to exit.
+ * @return `PCB_OK()` if `p` exited; check with `PCB_ISOK()`.
+ * On error, the returned status can hold the following domain-code pairs:
+ * - Common domain:
+ *   - PCB_CENORES: (POSIX) `p->handle` is not a child of the current process.
+ * - POSIX domain (POSIX): See waitpid(2).
+ * - WinAPI domain (Windows): See WaitForSingleObject.
+ */
+PCBAPI PCB_Status PCBCALL PCB_Process_wait(PCB_Process* p) PCB_Nonnull_Arg(1);
 /**
  * @brief Checks if process `p` exited.
  * @return `PCB_OK(true)` if `p` exited, `PCB_OK(false)` if not; check with `PCB_ISOK()`.
@@ -14835,23 +14846,31 @@ bool PCB_Process_isValid(const PCB_Process* p) {
 }
 
 bool PCB_Process_waitForExit(PCB_Process* p) {
+    return PCB_ISOK(PCB_Process_wait(p));
+}
+
+PCB_Status PCB_Process_wait(PCB_Process* p) {
     PCB_CHECK_SELF(p, false);
 #if PCB_PLATFORM_WINDOWS
     DWORD val = WaitForSingleObject(p->handle, INFINITE);
     if(val == WAIT_FAILED) {
-        errno = 0; return false;
+        return PCB_STATUS_NATIVE_SYSTEM_API();
     } //WAIT_TIMEOUT is impossible since INFINITE is provided as wait time
-    return true;
+    return PCB_OK();
 #elif PCB_PLATFORM_POSIX
     pid_t id = -1;
 wait:
     id = waitpid(p->handle, &p->status, 0);
     if(id == -1) {
-        if(errno == EINTR) goto wait;
-        return false;
+        int e = errno;
+        switch(e) {
+          case EINTR: goto wait;
+          case ECHILD: return PCB_STATUS(PCB_STATUS_DOMAIN_COMMON, PCB_CENORES);
+          default: return PCB_STATUS(PCB_STATUS_DOMAIN_POSIX, (unsigned int)e);
+        }
     }
     PCB_assert(id != 0);
-    return true;
+    return PCB_OK();
 #endif //platforms
 }
 
@@ -14988,7 +15007,7 @@ int PCB_Processes_waitForAny(PCB_Processes* ps) {
         if(poll(polls, ps->length, -1/*infinite*/) > 0) {
             while(!(polls[++exited].revents & POLLIN)) {}
             //Reap the exited child.
-            (void)PCB_Process_waitForExit(&ps->data[exited]);
+            (void)PCB_Process_wait(&ps->data[exited]);
         } else switch(errno) {
           case EINTR: goto retry;
           default: break;
@@ -15032,7 +15051,8 @@ int PCB_Processes_waitForRange(
     }
     for(size_t i = start; i < end; i++) {
         PCB_Process* p = &ps->data[i];
-        if(!PCB_Process_waitForExit(p)) {
+        PCB_Status st = PCB_Process_wait(p);
+        if(!PCB_ISOK(st)) {
             //this is an annoying way to signal which entry errored out,
             //but the only one without using any additional structures.
             return -(int)i - 2;
@@ -15477,8 +15497,8 @@ PCB_Status PCB_ShellCommand_runAndWait(PCB_ShellCommand *cmd) {
     PCB_Process process;
     result = PCB_ShellCommand_runBg(cmd, &process);
     if(!PCB_ISOK(result)) return result;
-    if(!PCB_Process_waitForExit(&process)) {
-        result = PCB_STATUS_NATIVE_SYSTEM_API();
+    result = PCB_Process_wait(&process);
+    if(!PCB_ISOK(result)) {
         PCB_Status_log(result, "Failed to wait for shell command to exit");
         return result;
     }
@@ -17827,8 +17847,8 @@ compile:
 #else
       case 0: { //no parallel
 #endif //PCB_BUILD_0_AS_PARALLEL
-        if(!PCB_Process_waitForExit(&process)) {
-            result = PCB_STATUS_NATIVE_SYSTEM_API();
+        result = PCB_Process_wait(&process);
+        if(!PCB_ISOK(result)) {
             PCB_Process_destroy(&process);
             PCB_Status_log(result, "Error waiting for child process");
             goto defer;
@@ -17882,7 +17902,7 @@ afterCompile:
 defer:
     if(PCB_Process_isValid(&process)) {
 #if PCB_PLATFORM_POSIX
-        PCB_Process_waitForExit(&process);
+        PCB_Process_wait(&process);
 #endif //otherwise it's a kernel memory leak of a zombie process
         PCB_Process_destroy(&process);
     }
