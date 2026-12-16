@@ -38,7 +38,7 @@
 #endif //PCB_VERSION_MINOR
 
 #ifndef PCB_VERSION_PATCH
-#define PCB_VERSION_PATCH 18
+#define PCB_VERSION_PATCH 19
 #endif //PCB_VERSION_PATCH
 
 #ifndef PCB_VERSION
@@ -16588,13 +16588,15 @@ static PCB_Status PCB__setup_baked_msvc_environment(
         }
     }
     PCB__msvc_env_initialized = true;
-    if(defineMacros && !setAnyMacro)
+    if(defineMacros && !setAnyMacro) {
         PCB_log(
             PCB_LOGLEVEL_ERROR,
             "Cannot rebuild itself: no MSVC environment. "
             "Rerun the program with appropriate environment variables set, "
             "for example in a VS CMD or after running vcvars64.bat."
         );
+        result = PCB_STATUS(PCB_STATUS_DOMAIN_COMMON, PCB_CENORES);
+    }
 defer:
     PCB_String_destroy(&buf);
     for(size_t i = 0; i < PCB_ARRAY_LEN(names); i++) {
