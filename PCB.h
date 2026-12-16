@@ -7891,7 +7891,7 @@ PCBAPI char* PCBCALL PCB_Arena_vasprintf(
     PCB_Arena* arena,
     const char* fmt,
     va_list args
-) PCB_Nonnull_Arg(1, 2);
+) PCB_Printf_Format(2, 0) PCB_Nonnull_Arg(1, 2);
 /**
  * @brief Duplicates `str` in `arena`.
  * @return pointer to the duplicated string or NULL if `str == NULL` or if
