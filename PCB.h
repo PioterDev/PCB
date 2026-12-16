@@ -1233,7 +1233,9 @@ static void f(void)
 #endif //C23
 #endif //VS 2022 17.9
 #elif PCB_COMPILER_TCC
+#if PCB_COMPILER_TCC >= 913
 #define PCB_Typeof(expr) __typeof__(expr)
+#endif //TCC 0.9.13+
 //As of v0.9.28, TCC doesn't support typeof_unqual.
 #endif //compilers
 #endif //C++ && __cpp_decltype || C
