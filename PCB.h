@@ -965,7 +965,7 @@ PCB_EmitWarning("PCB_Noreturn does not mark function as one that doesn't return"
 #if PCB_COMPILER_GCC >= 40004 || PCB_COMPILER_CLANG >= 40000
 /**
  * @brief Used on function declarations with variadic arguments where the last
- * argument must to be a null pointer.
+ * argument MUST be a null pointer.
  */
 #define PCB_Sentinel_Null __attribute__((__sentinel__))
 #else
@@ -2890,7 +2890,7 @@ for(                                                                \
 #define PCB_cpuid_has_avx2(cpuinfo)     ((cpuinfo)[1] & (1 << 5))
 #define PCB_cpuid_has_avx(cpuinfo)      ((cpuinfo)[2] & (1 << 28))
 #define PCB_cpuid_has_sse4_2(cpuinfo)   ((cpuinfo)[2] & (1 << 20))
-//Note that these require an appropiate cpuid query.
+//Note that these require an appropriate cpuid query.
 
 #endif //PCB_cpuid
 #endif //only makes sense for x86(_64)
@@ -3218,7 +3218,7 @@ typedef uint32_t PCB_Status_Domain;
  *   but the success domain is still preferred.
  * - The "common" domain contains portable constants for the most
  *   commonly encountered error conditions. If you're unsure what to return,
- *   there's a good chance the your error condition maps to one of its
+ *   there's a good chance that your error condition maps to one of its
  *   values. If you feel like a value should be added there, contact maintainers
  *   of this library.
  *   See `PCB_Common_Error` for details.
@@ -3984,7 +3984,7 @@ typedef struct {
 
 /**
  * @brief A non-owning view at a portion of some string.
- * Likely does not end with a null byte, keep that in mind when passing
+ * May or may not end with a null byte, keep that in mind when passing
  * `data` to a function expecting a null-terminated string.
  */
 typedef struct {
@@ -5714,7 +5714,7 @@ PCBAPI PCB_Status PCBCALL PCB_FS_getcwd(PCB_StringSlice buf);
  * IMPORTANT: This function is not thread-safe on Windows because
  * `GetCurrentDirectoryW` isn't.
  * @return On success, `PCB_OK(len)` where `len` is the length of the stored
- * string; check with `PCB_ISOK`.
+ * string; check with `PCB_ISOK()`.
  * On error, the returned status can hold the following domain-code pairs:
  * - PCB domain:
  *   - PCB_RESULT_BUFFER_TOO_SMALL: retry with more space in `buf`;
@@ -6009,7 +6009,7 @@ PCBAPI PCB_File PCBCALL PCB_IO_get_stderr(void);
  * On error, `PCB_STATUS_NATIVE_SYSTEM_API()` is returned.
  * Refer to pipe(2)+fcntl(2)/pipe2(2) & CreatePipe documentation for details.
  */
-PCBAPI PCB_Status PCBCALL PCB_IO_pipe_new(PCB_Pipe *pipe, bool noninheritable) PCB_Nonnull_Arg(1);
+PCBAPI PCB_Status PCBCALL PCB_IO_pipe_new(PCB_Pipe *p, bool noninheritable) PCB_Nonnull_Arg(1);
 
 
 
@@ -6472,7 +6472,7 @@ PCBAPI bool PCBCALL PCB_String_endsWith_sv(
 /**
  * @brief Converts `str` to uppercase.
  *
- * Note: ignores Unicode.
+ * Note: ignores Unicode and locale.
  */
 PCBAPI void PCBCALL PCB_String_toUpperCase(
     PCB_String* PCB_restrict str
@@ -6480,7 +6480,7 @@ PCBAPI void PCBCALL PCB_String_toUpperCase(
 /**
  * @brief Converts `str` to lowercase.
  *
- * Note: ignores Unicode.
+ * Note: ignores Unicode and locale.
  */
 PCBAPI void PCBCALL PCB_String_toLowerCase(
     PCB_String* PCB_restrict str
@@ -6820,8 +6820,7 @@ PCB_maybe_inline bool PCBCALL PCB_String_replace_range_cstr(
  * The block below declares every combination of
  * "get either the 1st or `n`th substring from either a StringView
  * or a String, where the substring is either a String(View) or a C-string,
- * either getting a view to it or copying it". They all eventually call
- * `PCB_StringView_substr_n`.
+ * getting a view to it". They all eventually call `PCB_StringView_substr_n`.
  *
  * For example, "PCB_StringView_subcstr_n" ->
  * "find the `n`th substring, which is a C-string, inside a StringView and return a view to it",
@@ -7508,6 +7507,7 @@ PCBAPI PCB_Status PCBCALL PCB_ShellCommand_runBg(
  * - POSIX domain (POSIX): See waitpid(2).
  * - WinAPI domain (Windows): See WaitForSingleObject.
  * The returned status can also hold any value returned by `PCB_ShellCommand_runBg`.
+ * @thread-safety See `PCB_ShellCommand_runBg`.
  * @sa PCB_ShellCommand_runBg (STRONGLY recommended)
  */
 PCBAPI PCB_Status PCBCALL PCB_ShellCommand_runAndWait(PCB_ShellCommand* command) PCB_Nonnull_Arg(1);
@@ -7556,7 +7556,7 @@ PCBAPI PCB_Arena* PCBCALL PCB_Arena_init_ex(size_t size, PCB_Arena_Flags flags);
 PCBAPI PCB_Arena* PCBCALL PCB_Arena_init_in(void* mem, size_t memsize) PCB_Nonnull_Arg(1);
 /**
  * @brief Initialize a `PCB_Arena` in a chunk of memory pointed to by `mem`
- * and size `memsize`.
+ * and size `memsize` with non-default behavior from `flags`.
  * @return see PCB_Arena_init_in.
  * @sa PCB_Arena_Flags
  *
@@ -7881,7 +7881,8 @@ PCBAPI char* PCBCALL PCB_Arena_asprintf(
  * @return pointer to the allocated string or NULL on error.
  * @sa PCB_Arena_alloc
  *
- * This function is only available if the library was compiled with stdio.h present.
+ * This function is only available if the library was compiled with stdio.h present
+ * and having access to va_copy.
  * Otherwise it always returns NULL.
  */
 PCBAPI char* PCBCALL PCB_Arena_vasprintf(
@@ -8216,7 +8217,7 @@ PCBAPI void PCBCALL PCB_build_flags_diagnostics_default(
 #endif //C++?
 #endif //PCB_build_flags_diagnostics_current_default
 /**
- * Returns the preferred extension of the provided `c`ompiler for object files.
+ * @brief Returns the preferred extension of the provided `c`ompiler for object files.
  * Defaults to ".o" for unknown compilers.
  * The returned view points to a static read-only null-terminated string.
  */
