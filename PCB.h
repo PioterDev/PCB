@@ -38,7 +38,7 @@
 #endif //PCB_VERSION_MINOR
 
 #ifndef PCB_VERSION_PATCH
-#define PCB_VERSION_PATCH 19
+#define PCB_VERSION_PATCH 20
 #endif //PCB_VERSION_PATCH
 
 #ifndef PCB_VERSION
@@ -18808,13 +18808,14 @@ built:
     //TODO: replace with `PCB_Processes_waitForAll/Range`
     PCB_Vec_forEach_it(&context->processes, it, PCB_Process) {
         if(!PCB_Process_isValid(it)) continue;
-        result = PCB_Process_wait(it);
-        if(!PCB_ISOK(result)) {
-            PCB_Status_log(result, "Waiting for child process to exit failed");
+        PCB_Status st = PCB_Process_wait(it);
+        if(!PCB_ISOK(st)) {
+            PCB_Status_log(st, "Waiting for child process to exit failed");
+            result = st;
             continue;
         }
         if(!PCB_ISOK(result)) continue;
-        PCB_Status st = PCB_Process_getExitCode(it);
+        st = PCB_Process_getExitCode(it);
         if(!PCB_ISOK(st)) { result = st; continue; }
         if(st.code == 0) continue;
         result.domain = PCB_STATUS_DOMAIN_PCB_BUILD;
