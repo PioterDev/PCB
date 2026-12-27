@@ -3265,10 +3265,10 @@ typedef struct PCB_Status64 {
  * @brief Creates a `PCB_Status` in the success domain with provided code.
  * If no code is provided, its value is set to 0.
  */
-#define PCB_OK(...) PCB_STATUS(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0)
+#define PCB_OK(...) PCB_STATUS(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0u)
 #endif //PCB_OK
 #ifndef PCB_OK64
-#define PCB_OK64(...) PCB_STATUS64(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0)
+#define PCB_OK64(...) PCB_STATUS64(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0u)
 #endif //PCB_OK64
 
 #ifndef PCB_ISOK
