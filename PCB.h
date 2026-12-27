@@ -3323,6 +3323,15 @@ typedef struct PCB_StatusPtr {
     if(!PCB_ISOK(PCB_MANGLE(s))) goto label;\
 } while(0)
 #endif //PCB_QD
+
+//Slightly less voodoo aliases.
+#ifndef PCB_TRY
+#define PCB_TRY(status) PCB_Q(status)
+#endif //PCB_TRY
+#ifndef PCB_TRY_GOTO
+#define PCB_TRY_GOTO(result, status, label) PCB_QD(result, status, label)
+#endif //PCB_TRY_GOTO
+
 #ifndef PCB_STATUS
 /**
  * @brief Helper macro for less typing.
