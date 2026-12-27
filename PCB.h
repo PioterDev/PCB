@@ -3260,6 +3260,16 @@ typedef struct PCB_Status64 {
 #endif //C++
 } PCB_Status64;
 
+typedef struct PCB_StatusPtr {
+    PCB_Status_Domain domain;
+    uintptr_t code;
+#ifdef __cplusplus
+    bool operator==(const PCB_StatusPtr& other) const noexcept { return domain == other.domain && code == other.code; }
+    bool operator!=(const PCB_StatusPtr& other) const noexcept { return !(*this == other); }
+    operator bool() const noexcept { return domain == PCB_STATUS_DOMAIN_SUCCESS; }
+#endif //C++
+} PCB_StatusPtr;
+
 #ifndef PCB_OK
 /**
  * @brief Creates a `PCB_Status` in the success domain with provided code.
@@ -3270,6 +3280,10 @@ typedef struct PCB_Status64 {
 #ifndef PCB_OK64
 #define PCB_OK64(...) PCB_STATUS64(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0u)
 #endif //PCB_OK64
+
+#ifndef PCB_OKP
+#define PCB_OKP(...) PCB_STATUSPTR(PCB_STATUS_DOMAIN_SUCCESS, __VA_ARGS__+0u)
+#endif //PCB_OKP
 
 #ifndef PCB_ISOK
 /**
@@ -3311,6 +3325,9 @@ typedef struct PCB_Status64 {
 #ifndef PCB_STATUS64
 #define PCB_STATUS64(domain, code) (PCB_CLITERAL(PCB_Status64){domain, code})
 #endif //PCB_STATUS64
+#ifndef PCB_STATUSPTR
+#define PCB_STATUSPTR(domain, code) (PCB_CLITERAL(PCB_StatusPTR){domain, code})
+#endif //PCB_STATUSPTR
 
 /**
  * @brief Most commonly encountered error conditions.
