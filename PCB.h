@@ -3292,6 +3292,12 @@ typedef struct PCB_StatusPtr {
 #define PCB_ISOK(status) ((status).domain == PCB_STATUS_DOMAIN_SUCCESS)
 #endif //PCB_ISOK
 #ifndef PCB_Q
+#ifdef PCB_Typeof
+#define PCB_Q(status) do {                              \
+    PCB_Typeof(status) PCB_MANGLE(s) = (status);        \
+    if(!PCB_ISOK(PCB_MANGLE(s))) return PCB_MANGLE(s);  \
+} while(0)
+#else
 /**
  * @brief Not-the-greatest-but-at-least-its-something emulation of the "?" (try)
  * operator from other languages like Rust.
@@ -3305,6 +3311,7 @@ typedef struct PCB_StatusPtr {
     PCB_Status PCB_MANGLE(s) = (status);                \
     if(!PCB_ISOK(PCB_MANGLE(s))) return PCB_MANGLE(s);  \
 } while(0)
+#endif //PCB_Typeof?
 #endif //PCB_Q
 #ifndef PCB_QD
 /**
