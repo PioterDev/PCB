@@ -3235,7 +3235,7 @@ typedef uint32_t PCB_Status_Domain;
  *   you should provide a constant that is most likely to cause a collision
  *   according to the point above.
  */
-typedef struct {
+typedef struct PCB_Status {
     PCB_Status_Domain domain;
     /**
      * @brief Implementation-defined value, meaning of which depends on `domain`.
@@ -3243,11 +3243,21 @@ typedef struct {
      * is up to the implementation.
      */
     uint32_t code;
+#ifdef __cplusplus
+    bool operator==(const PCB_Status& other) const noexcept { return domain == other.domain && code == other.code; }
+    bool operator!=(const PCB_Status& other) const noexcept { return !(*this == other); }
+    operator bool() const noexcept { return domain == PCB_STATUS_DOMAIN_SUCCESS; }
+#endif //C++
 } PCB_Status;
 
-typedef struct {
+typedef struct PCB_Status64 {
     PCB_Status_Domain domain;
     uint64_t code;
+#ifdef __cplusplus
+    bool operator==(const PCB_Status64& other) const noexcept { return domain == other.domain && code == other.code; }
+    bool operator!=(const PCB_Status64& other) const noexcept { return !(*this == other); }
+    operator bool() const noexcept { return domain == PCB_STATUS_DOMAIN_SUCCESS; }
+#endif //C++
 } PCB_Status64;
 
 #ifndef PCB_OK
