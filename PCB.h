@@ -38,7 +38,7 @@
 #endif //PCB_VERSION_MINOR
 
 #ifndef PCB_VERSION_PATCH
-#define PCB_VERSION_PATCH 20
+#define PCB_VERSION_PATCH 21
 #endif //PCB_VERSION_PATCH
 
 #ifndef PCB_VERSION
@@ -3342,7 +3342,7 @@ typedef struct PCB_StatusPtr {
 #define PCB_STATUS64(domain, code) (PCB_CLITERAL(PCB_Status64){domain, code})
 #endif //PCB_STATUS64
 #ifndef PCB_STATUSPTR
-#define PCB_STATUSPTR(domain, code) (PCB_CLITERAL(PCB_StatusPTR){domain, code})
+#define PCB_STATUSPTR(domain, code) (PCB_CLITERAL(PCB_StatusPtr){domain, code})
 #endif //PCB_STATUSPTR
 
 /**
